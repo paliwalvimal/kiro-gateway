@@ -276,6 +276,11 @@ KIRO_MCP_CONFIG=
 # malformed/unreachable server fails fast instead of stalling every request for
 # ACP_TIMEOUT (a fresh session is opened per request). Default 30.
 MCP_INIT_TIMEOUT=30
+# Respawn kiro-cli after this many sessions, once no request is in flight.
+# kiro-cli never frees a session's MCP servers (no session/close), so each
+# request leaks file descriptors until it fails with "Too many open files"
+# (502 "Internal error"). 0 disables.
+ACP_MAX_SESSIONS=20
 
 # ── Server ────────────────────────────────────────────────────────────
 SERVER_HOST=0.0.0.0
