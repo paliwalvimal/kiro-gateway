@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Anthropic-compatible shim routes backed by ACP.
 
@@ -33,32 +32,34 @@ from __future__ import annotations
 
 import json
 import re as _re
-import time
 import uuid
-from typing import Any, AsyncIterator, Optional
+from collections.abc import AsyncIterator
+from typing import Any
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from kiro.acp_models import PromptMessage, ToolResult, FilesystemRoot, TerminalCapability
-from kiro.harness_mcp import resolve_session_mcp_servers
-from kiro.workspace import build_filesystem_roots, WORKSPACE_HEADER
 from kiro.acp_client import format_plan_text
+from kiro.acp_models import FilesystemRoot, PromptMessage, TerminalCapability
 from kiro.auth import verify_anthropic_key
 from kiro.config import DEFAULT_KIRO_MODELS, settings
 from kiro.error_mapping import MappedError, classify_event, classify_exception
+from kiro.harness_mcp import resolve_session_mcp_servers
 from kiro.model_validation import ModelNotAvailableError, resolve_alias, validate_model
 from kiro.multimodal import anthropic_block_to_blocks, collapse_blocks
 from kiro.shim_service import ShimService
 from kiro.streaming_core import KEEPALIVE, iter_with_keepalive
 from kiro.system_sanitizer import sanitize_system_prompt
 from kiro.tokenizer import estimate_request_tokens, normalize_usage
+from kiro.workspace import WORKSPACE_HEADER, build_filesystem_roots
 
 router = APIRouter(tags=["Anthropic Shim"])
 
 MCP_SERVERS_HEADER = "x-kiro-mcp-servers"
+# Claude Code sends its session id on every request; recorded against the Kiro session it opens.
+CLIENT_SESSION_HEADER = "X-Claude-Code-Session-Id"
 
 _INVALID_TOOL_NAME_CHARS = _re.compile(r"[^a-zA-Z0-9_-]")
 
@@ -160,12 +161,12 @@ class _AnthropicContentBlockState:
 
 class AnthropicContentPart(BaseModel):
     type: str
-    text: Optional[str] = None
-    tool_use_id: Optional[str] = None
-    content: Optional[Any] = None
-    id: Optional[str] = None
-    name: Optional[str] = None
-    input: Optional[dict] = None
+    text: str | None = None
+    tool_use_id: str | None = None
+    content: Any | None = None
+    id: str | None = None
+    name: str | None = None
+    input: dict | None = None
 
 
 class AnthropicMessage(BaseModel):
@@ -175,7 +176,7 @@ class AnthropicMessage(BaseModel):
 
 class AnthropicTool(BaseModel):
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     input_schema: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -187,11 +188,11 @@ class AnthropicRequest(BaseModel):
     # style requests validate instead of failing with a 422.
     system: str | list | None = None
     max_tokens: int = 4096
-    temperature: Optional[float] = None
-    top_p: Optional[float] = None
-    top_k: Optional[int] = None
-    stop_sequences: Optional[list[str]] = None
-    tools: Optional[list[AnthropicTool]] = None
+    temperature: float | None = None
+    top_p: float | None = None
+    top_k: int | None = None
+    stop_sequences: list[str] | None = None
+    tools: list[AnthropicTool] | None = None
     # Tool-selection control (issue #35): ``{"type": "auto"|"any"|"tool",
     # "name"?}``. The Anthropic Messages API has no ``response_format`` field
     # (structured output is expressed through tools), so only ``tool_choice`` is
@@ -199,19 +200,19 @@ class AnthropicRequest(BaseModel):
     # but is inert on kiro-cli today (no tool-choice capability over ACP), so a
     # request carrying it validates and succeeds; it takes effect automatically
     # if a future kiro-cli honors it.
-    tool_choice: Optional[Any] = None
+    tool_choice: Any | None = None
     stream: bool = False
     # Gateway extensions
     filesystem_roots: list[dict] = Field(default_factory=list)
-    terminal: Optional[dict] = None
-    mcp_servers: Optional[list[dict]] = None
+    terminal: dict | None = None
+    mcp_servers: list[dict] | None = None
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _system_to_text(system: str | list | None) -> Optional[str]:
+def _system_to_text(system: str | list | None) -> str | None:
     """Flatten an Anthropic ``system`` field to plain text.
 
     The Anthropic Messages API accepts ``system`` as either a plain string or a
@@ -484,7 +485,8 @@ async def create_message(
         return StreamingResponse(
             _stream_response(shim, messages, body.model, body.max_tokens,
                              body.temperature, body.top_p, body.top_k, stop,
-                             tools, fs_roots, terminal, body.tool_choice, mcp),
+                             tools, fs_roots, terminal, body.tool_choice, mcp,
+                             request.headers.get(CLIENT_SESSION_HEADER)),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -505,6 +507,7 @@ async def create_message(
             surface_tool_calls=settings.ACP_SURFACE_TOOL_CALLS,
             surface_thinking=settings.ACP_SURFACE_THINKING,
             mcp_servers=mcp,
+            client_session=request.headers.get(CLIENT_SESSION_HEADER),
         )
     except Exception as exc:
         mapped = classify_exception(exc)
@@ -586,15 +589,16 @@ async def _stream_response(
     messages: list[PromptMessage],
     model: str,
     max_tokens: int,
-    temperature: Optional[float],
-    top_p: Optional[float],
-    top_k: Optional[int],
-    stop: Optional[list[str]],
+    temperature: float | None,
+    top_p: float | None,
+    top_k: int | None,
+    stop: list[str] | None,
     tools: list[dict],
     fs_roots: list[FilesystemRoot],
-    terminal: Optional[TerminalCapability],
-    tool_choice: Optional[Any] = None,
-    mcp_servers: Optional[list[dict]] = None,
+    terminal: TerminalCapability | None,
+    tool_choice: Any | None = None,
+    mcp_servers: list[dict] | None = None,
+    client_session: str | None = None,
 ) -> AsyncIterator[str]:
     """
     Translate ACP progress events to Anthropic SSE event taxonomy.
@@ -670,6 +674,7 @@ async def _stream_response(
                 surface_tool_calls=settings.ACP_SURFACE_TOOL_CALLS,
                 surface_thinking=settings.ACP_SURFACE_THINKING,
                 mcp_servers=mcp_servers,
+                client_session=client_session,
             ),
             settings.SSE_KEEPALIVE_INTERVAL,
         ):
@@ -844,7 +849,7 @@ class AnthropicCountTokensRequest(BaseModel):
     model: str = "claude-sonnet-4-5"
     messages: list[AnthropicMessage]
     system: str | list | None = None
-    tools: Optional[list[AnthropicTool]] = None
+    tools: list[AnthropicTool] | None = None
 
 
 @router.post("/messages/count_tokens", dependencies=[Depends(verify_anthropic_key)])
