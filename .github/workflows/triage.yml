@@ -8,16 +8,13 @@ name: Auto Label
 on:
   issues:
     types: [opened, edited, reopened]
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] metadata only, never checks out or runs PR code
     types: [opened, edited, reopened, synchronize]
 
 # pull_request_target runs with a write token even for fork PRs. This workflow
 # never checks out or executes PR code — it only reads metadata and calls the
 # Issues API — so it is not exposed to the usual pull_request_target risks.
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: auto-label-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number }}
@@ -26,10 +23,14 @@ concurrency:
 jobs:
   label:
     name: Apply type and priority labels
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - name: Compute and apply labels
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const isPR = Boolean(context.payload.pull_request);

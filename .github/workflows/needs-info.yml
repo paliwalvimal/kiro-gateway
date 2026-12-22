@@ -8,15 +8,12 @@ name: Request Missing Info
 on:
   issues:
     types: [opened, edited]
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] metadata only, never checks out or runs PR code
     types: [opened, edited]
 
 # Never checks out or runs PR code — only reads metadata and writes a comment
 # and a label via the API. Safe under pull_request_target.
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: needs-info-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number }}
@@ -25,10 +22,14 @@ concurrency:
 jobs:
   check:
     name: Check for missing information
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate completeness
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const LABEL = "needs-more-info";
