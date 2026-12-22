@@ -4,7 +4,6 @@ from __future__ import annotations
 import json as _json
 import os
 from dataclasses import dataclass, field
-from typing import List
 
 # ---------------------------------------------------------------------------
 # Version — sourced from package metadata which hatch-vcs populates from the
@@ -44,7 +43,7 @@ DEFAULT_MAX_TOKENS: int = int(os.environ.get("DEFAULT_MAX_TOKENS", "16384"))
 DEFAULT_MAX_INPUT_TOKENS: int = int(os.environ.get("DEFAULT_MAX_INPUT_TOKENS", "180000"))
 
 _hidden_raw: str = os.environ.get("HIDDEN_MODELS", "")
-HIDDEN_MODELS: List[str] = [m.strip() for m in _hidden_raw.split(",") if m.strip()]
+HIDDEN_MODELS: list[str] = [m.strip() for m in _hidden_raw.split(",") if m.strip()]
 
 # Fallback model list advertised by ``GET /v1/models`` before a live list has
 # been discovered from ``session/new``. kiro-cli reports the authoritative list
@@ -59,7 +58,7 @@ HIDDEN_MODELS: List[str] = [m.strip() for m in _hidden_raw.split(",") if m.strip
 # changes. Override with the KIRO_MODELS env var (comma-separated) to pin a
 # different set.
 _models_raw: str = os.environ.get("KIRO_MODELS", "auto,claude-auto")
-DEFAULT_KIRO_MODELS: List[str] = [m.strip() for m in _models_raw.split(",") if m.strip()]
+DEFAULT_KIRO_MODELS: list[str] = [m.strip() for m in _models_raw.split(",") if m.strip()]
 
 # How to handle a requested model that is not in the live kiro-cli catalogue
 # (issue #42). kiro-cli does not validate the model id on session/set_model — an
@@ -250,7 +249,7 @@ SANITIZE_SYSTEM_PROMPTS: bool = (
 # verbatim (faithful translation) — the gateway does not validate transport
 # semantics; a misconfigured/unreachable server can make ``session/new`` block
 # up to ``ACP_TIMEOUT``, so only configure reachable servers.
-def _normalize_mcp_headers(headers: object) -> List[dict]:
+def _normalize_mcp_headers(headers: object) -> list[dict]:
     """Coerce MCP ``headers`` into the ACP ``[{"name","value"}]`` array shape.
 
     Verified against a live kiro-cli 2.12.1 probe: an HTTP MCP entry MUST carry
@@ -269,7 +268,7 @@ def _normalize_mcp_headers(headers: object) -> List[dict]:
     if isinstance(headers, dict):
         return [{"name": str(k), "value": str(v)} for k, v in headers.items()]
     if isinstance(headers, list):
-        out: List[dict] = []
+        out: list[dict] = []
         for item in headers:
             if isinstance(item, dict) and "name" in item:
                 out.append({"name": str(item["name"]), "value": str(item.get("value", ""))})
@@ -313,7 +312,7 @@ def _normalize_mcp_entry(entry: dict) -> dict:
     return normalized
 
 
-def _normalize_mcp_servers(parsed: object) -> List[dict]:
+def _normalize_mcp_servers(parsed: object) -> list[dict]:
     """Normalise a parsed MCP config into an ACP ``mcpServers`` array.
 
     Args:
@@ -330,7 +329,7 @@ def _normalize_mcp_servers(parsed: object) -> List[dict]:
     if isinstance(parsed, dict) and "mcpServers" in parsed:
         parsed = parsed["mcpServers"]
 
-    raw: List[dict] = []
+    raw: list[dict] = []
     if isinstance(parsed, list):
         for entry in parsed:
             if isinstance(entry, dict) and entry.get("name"):
@@ -343,7 +342,7 @@ def _normalize_mcp_servers(parsed: object) -> List[dict]:
     return [_normalize_mcp_entry(entry) for entry in raw]
 
 
-def _load_mcp_servers() -> List[dict]:
+def _load_mcp_servers() -> list[dict]:
     """Load and normalise MCP server configs from env (inline JSON or a file).
 
     ``KIRO_MCP_SERVERS`` (inline JSON) takes precedence over ``KIRO_MCP_CONFIG``
@@ -363,7 +362,7 @@ def _load_mcp_servers() -> List[dict]:
     path = os.environ.get("KIRO_MCP_CONFIG", "").strip()
     if path:
         try:
-            with open(path, "r", encoding="utf-8") as handle:
+            with open(path, encoding="utf-8") as handle:
                 return _normalize_mcp_servers(_json.load(handle))
         except (OSError, ValueError, TypeError):
             return []
@@ -371,10 +370,10 @@ def _load_mcp_servers() -> List[dict]:
     return []
 
 
-MCP_SERVERS: List[dict] = _load_mcp_servers()
+MCP_SERVERS: list[dict] = _load_mcp_servers()
 
 
-def parse_mcp_servers(value: object) -> List[dict]:
+def parse_mcp_servers(value: object) -> list[dict]:
     """Parse and normalize MCP server configs from an arbitrary JSON value.
 
     Accepts the same formats as ``KIRO_MCP_SERVERS``: an ACP ``mcpServers``
@@ -543,8 +542,8 @@ class _Settings:
     DEFAULT_MODEL: str = field(default_factory=lambda: DEFAULT_MODEL)
     DEFAULT_MAX_TOKENS: int = field(default_factory=lambda: DEFAULT_MAX_TOKENS)
     DEFAULT_MAX_INPUT_TOKENS: int = field(default_factory=lambda: DEFAULT_MAX_INPUT_TOKENS)
-    HIDDEN_MODELS: List[str] = field(default_factory=lambda: HIDDEN_MODELS)
-    DEFAULT_KIRO_MODELS: List[str] = field(default_factory=lambda: DEFAULT_KIRO_MODELS)
+    HIDDEN_MODELS: list[str] = field(default_factory=lambda: HIDDEN_MODELS)
+    DEFAULT_KIRO_MODELS: list[str] = field(default_factory=lambda: DEFAULT_KIRO_MODELS)
     MODEL_VALIDATION: str = field(default_factory=lambda: MODEL_VALIDATION)
     MODEL_ALIASES: dict = field(default_factory=lambda: dict(MODEL_ALIASES))
     ENFORCE_MAX_TOKENS: bool = field(default_factory=lambda: ENFORCE_MAX_TOKENS)
@@ -589,7 +588,7 @@ class _Settings:
     ACP_SURFACE_TOOL_CALLS: bool = field(default_factory=lambda: ACP_SURFACE_TOOL_CALLS)
     ACP_SURFACE_THINKING: bool = field(default_factory=lambda: ACP_SURFACE_THINKING)
     SANITIZE_SYSTEM_PROMPTS: bool = field(default_factory=lambda: SANITIZE_SYSTEM_PROMPTS)
-    MCP_SERVERS: List[dict] = field(default_factory=lambda: [dict(s) for s in MCP_SERVERS])
+    MCP_SERVERS: list[dict] = field(default_factory=lambda: [dict(s) for s in MCP_SERVERS])
     MCP_INIT_TIMEOUT: int = field(default_factory=lambda: MCP_INIT_TIMEOUT)
     MCP_DISCOVERY: str = field(default_factory=lambda: MCP_DISCOVERY)
     ACP_WORKSPACE_DIR: str = field(default_factory=lambda: ACP_WORKSPACE_DIR)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 ShimService — shared orchestration for the OpenAI, Anthropic and ACP routes.
 
@@ -23,21 +22,25 @@ from __future__ import annotations
 import json
 import os
 import time
-from typing import Any, AsyncIterator, Optional
+from collections.abc import AsyncIterator
+from typing import Any
 
 from loguru import logger
 
 from kiro.acp_client import ACPClient, render_tool_activity, render_tool_call_summary
+from kiro.acp_models import (
+    FilesystemRoot,
+    GatewayCapabilities,
+    PromptMessage,
+    PromptParams,
+    TerminalCapability,
+    ToolResult,
+)
 from kiro.config import settings
 from kiro.system_prompt_agent import split_leading_system
-from kiro.acp_models import (
-    PromptParams, PromptMessage,
-    ToolResult,
-    FilesystemRoot, TerminalCapability, GatewayCapabilities,
-)
 
 
-def normalize_tool_definitions(tools: Optional[list[Any]]) -> list[dict]:
+def normalize_tool_definitions(tools: list[Any] | None) -> list[dict]:
     """Normalise heterogeneous tool definitions to the ACP tool-definition shape.
 
     Callers reach the gateway through several APIs, each with its own tool
@@ -153,7 +156,7 @@ def _norm_ident(name: str) -> str:
     return _re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-def map_kiro_tool_call(tool_call: dict, declared_tools: Optional[list[dict]]) -> dict:
+def map_kiro_tool_call(tool_call: dict, declared_tools: list[dict] | None) -> dict:
     """Map a kiro-cli built-in tool call onto the caller's declared tool schema.
 
     kiro-cli runs its own built-in tools and surfaces each as a tool-call event
@@ -227,7 +230,7 @@ def map_kiro_tool_call(tool_call: dict, declared_tools: Optional[list[dict]]) ->
     return mapped
 
 
-def _record_client_session(kiro_session: str, client_session: Optional[str]) -> None:
+def _record_client_session(kiro_session: str, client_session: str | None) -> None:
     """Append ``kiro_session -> client_session`` to ``CLIENT_SESSION_LOG``, if enabled."""
     path = settings.CLIENT_SESSION_LOG
     if not path or not client_session:
@@ -246,8 +249,8 @@ class ShimService:
     def __init__(
         self,
         acp_client: ACPClient,
-        filesystem_roots: Optional[list[FilesystemRoot]] = None,
-        terminal: Optional[TerminalCapability] = None,
+        filesystem_roots: list[FilesystemRoot] | None = None,
+        terminal: TerminalCapability | None = None,
     ):
         self._acp = acp_client
         self._default_fs_roots = filesystem_roots or []
@@ -260,21 +263,21 @@ class ShimService:
     async def complete(
         self,
         messages: list[PromptMessage],
-        model: Optional[str] = None,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        top_k: Optional[int] = None,
-        stop: Optional[list[str]] = None,
-        tools: Optional[list[dict]] = None,
-        response_format: Optional[dict] = None,
-        tool_choice: Optional[Any] = None,
-        filesystem_roots: Optional[list[FilesystemRoot]] = None,
-        terminal: Optional[TerminalCapability] = None,
+        model: str | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        top_k: int | None = None,
+        stop: list[str] | None = None,
+        tools: list[dict] | None = None,
+        response_format: dict | None = None,
+        tool_choice: Any | None = None,
+        filesystem_roots: list[FilesystemRoot] | None = None,
+        terminal: TerminalCapability | None = None,
         surface_tool_calls: bool = True,
         surface_thinking: bool = True,
-        mcp_servers: Optional[list[dict]] = None,
-        client_session: Optional[str] = None,
+        mcp_servers: list[dict] | None = None,
+        client_session: str | None = None,
     ) -> dict[str, Any]:
         """
         Run a full non-streaming completion.
@@ -348,21 +351,21 @@ class ShimService:
     async def stream_tokens(
         self,
         messages: list[PromptMessage],
-        model: Optional[str] = None,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        top_k: Optional[int] = None,
-        stop: Optional[list[str]] = None,
-        tools: Optional[list[dict]] = None,
-        response_format: Optional[dict] = None,
-        tool_choice: Optional[Any] = None,
-        filesystem_roots: Optional[list[FilesystemRoot]] = None,
-        terminal: Optional[TerminalCapability] = None,
+        model: str | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        top_k: int | None = None,
+        stop: list[str] | None = None,
+        tools: list[dict] | None = None,
+        response_format: dict | None = None,
+        tool_choice: Any | None = None,
+        filesystem_roots: list[FilesystemRoot] | None = None,
+        terminal: TerminalCapability | None = None,
         surface_tool_calls: bool = True,
         surface_thinking: bool = True,
-        mcp_servers: Optional[list[dict]] = None,
-        client_session: Optional[str] = None,
+        mcp_servers: list[dict] | None = None,
+        client_session: str | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """
         Stream normalised ACP events to the caller as they arrive.
@@ -433,15 +436,15 @@ class ShimService:
         messages: list[PromptMessage],
         tool_results: list[ToolResult],
         session_id: str,
-        model: Optional[str] = None,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        top_k: Optional[int] = None,
-        stop: Optional[list[str]] = None,
-        tools: Optional[list[dict]] = None,
-        response_format: Optional[dict] = None,
-        tool_choice: Optional[Any] = None,
+        model: str | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        top_k: int | None = None,
+        stop: list[str] | None = None,
+        tools: list[dict] | None = None,
+        response_format: dict | None = None,
+        tool_choice: Any | None = None,
     ) -> dict[str, Any]:
         """Submit tool results to an existing session and get the follow-up."""
         params = PromptParams(
@@ -469,10 +472,10 @@ class ShimService:
 
     async def _new_session(
         self,
-        fs_roots: Optional[list[FilesystemRoot]] = None,
-        terminal: Optional[TerminalCapability] = None,
-        model: Optional[str] = None,
-        mcp_servers: Optional[list[dict]] = None,
+        fs_roots: list[FilesystemRoot] | None = None,
+        terminal: TerminalCapability | None = None,
+        model: str | None = None,
+        mcp_servers: list[dict] | None = None,
         messages: list[PromptMessage] | None = None,
     ) -> str:
         caps = GatewayCapabilities(
