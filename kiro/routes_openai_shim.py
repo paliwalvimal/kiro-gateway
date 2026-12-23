@@ -38,7 +38,7 @@ from kiro.workspace import build_filesystem_roots, WORKSPACE_HEADER
 from kiro.acp_client import format_plan_text
 from kiro.auth import verify_openai_key
 from kiro.config import DEFAULT_KIRO_MODELS, settings
-from kiro.error_mapping import MappedError, classify_event, classify_exception
+from kiro.error_mapping import MappedError, classify_event, classify_exception, log_failure
 from kiro.model_validation import ModelNotAvailableError, resolve_alias, validate_model
 from kiro.multimodal import (
     append_text, collapse_blocks, openai_part_to_blocks, prepend_text,
@@ -446,9 +446,7 @@ async def chat_completions(
         )
     except Exception as exc:
         mapped = classify_exception(exc)
-        logger.error(
-            f"OpenAI shim complete error (status={mapped.status_code}): {exc}"
-        )
+        log_failure("OpenAI chat", exc, mapped.status_code)
         return _openai_error_response(mapped)
 
     tool_calls = _acp_tool_calls_to_oai(result.get("tool_calls", []))
@@ -706,6 +704,7 @@ async def _stream_response(
 
             elif etype == "error":
                 mapped = classify_event(event)
+                log_failure("OpenAI stream", event, mapped.status_code)
                 error_payload = {"error": {
                     "message": mapped.message,
                     "type": mapped.openai_type,
@@ -718,7 +717,7 @@ async def _stream_response(
 
     except Exception as exc:
         mapped = classify_exception(exc)
-        logger.error(f"OpenAI stream error (status={mapped.status_code}): {exc}")
+        log_failure("OpenAI stream", exc, mapped.status_code)
         error_payload = {"error": {
             "message": mapped.message,
             "type": mapped.openai_type,
@@ -1262,9 +1261,7 @@ async def create_response(
         )
     except Exception as exc:
         mapped = classify_exception(exc)
-        logger.error(
-            f"OpenAI responses complete error (status={mapped.status_code}): {exc}"
-        )
+        log_failure("OpenAI responses", exc, mapped.status_code)
         return _openai_error_response(mapped)
 
     response_id = f"resp_{uuid.uuid4().hex[:24]}"
@@ -1629,6 +1626,7 @@ async def _responses_stream(
 
             elif etype == "error":
                 mapped = classify_event(event)
+                log_failure("OpenAI responses stream", event, mapped.status_code)
                 failed = base_response("failed")
                 failed["error"] = {"message": mapped.message, "type": mapped.openai_type}
                 yield sse("response.failed", {"response": failed})
@@ -1636,9 +1634,7 @@ async def _responses_stream(
 
     except Exception as exc:
         mapped = classify_exception(exc)
-        logger.error(
-            f"OpenAI responses stream error (status={mapped.status_code}): {exc}"
-        )
+        log_failure("OpenAI responses stream", exc, mapped.status_code)
         failed = base_response("failed")
         failed["error"] = {"message": mapped.message, "type": mapped.openai_type}
         yield sse("response.failed", {"response": failed})

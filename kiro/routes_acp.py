@@ -20,7 +20,6 @@ from typing import Optional, AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException, Header, Request
 from fastapi.responses import StreamingResponse
-from loguru import logger
 
 from kiro.acp_models import (
     ACPChatRequest, ACPChatResponse,
@@ -31,6 +30,7 @@ from kiro.acp_models import (
 from kiro.shim_service import ShimService
 from kiro.streaming_core import KEEPALIVE, iter_with_keepalive
 from kiro.config import settings
+from kiro.error_mapping import log_failure
 from kiro.harness_mcp import resolve_session_mcp_servers
 
 router = APIRouter(prefix="/acp", tags=["ACP"])
@@ -72,7 +72,7 @@ async def acp_chat(
             mcp_servers=mcp,
         )
     except Exception as exc:
-        logger.error(f"ACP chat error: {exc}")
+        log_failure("ACP chat", exc, 502)
         raise HTTPException(status_code=502, detail=str(exc))
 
     from kiro.acp_models import ToolCall
@@ -151,11 +151,13 @@ async def acp_chat_stream(
                 etype = event.get("type", "text")
                 if etype == "plan" and not settings.ACP_SURFACE_THINKING:
                     continue
+                if etype == "error":
+                    log_failure("ACP stream", event, 200)
                 yield f"event: acp_{etype}\ndata: {json.dumps(event)}\n\n"
                 if etype in ("done", "error"):
                     break
         except Exception as exc:
-            logger.error(f"ACP stream error: {exc}")
+            log_failure("ACP stream", exc, 200)
             yield f"event: acp_error\ndata: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(
