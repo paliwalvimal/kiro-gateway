@@ -57,7 +57,7 @@ dev = [
     "pytest-asyncio>=0.23",
     "pytest-cov>=5",
     "ruff>=0.4",
-    "mypy>=1.10",
+    "ty>=1.5",
 ]
 
 # ---------------------------------------------------------------------------
@@ -98,10 +98,24 @@ target-version = "py314"
 select = ["E", "F", "I", "UP"]
 ignore = ["E501"]
 
-[tool.mypy]
-python_version = "3.14"
-strict = false
-ignore_missing_imports = true
+[tool.ty.rules]
+# shortcut: these rules fire on existing code (mypy was never enforced), so they warn instead of
+# failing the hook. Fix the findings (`uv run ty check`) and drop each line to make it an error.
+invalid-argument-type = "warn"
+missing-attribute = "warn"
+missing-union-attribute = "warn"
+unknown-argument = "warn"
+not-subscriptable = "warn"
+invalid-parameter-default = "warn"
+invalid-assignment = "warn"
+missing-module-member = "warn"
+invalid-explicit-return = "warn"
+not-iterable = "warn"
+invalid-raise = "warn"
+
+[tool.ty.terminal]
+# ty 1.5 fails on warnings by default; keep the baseline above non-blocking.
+error-on-warning = false
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
