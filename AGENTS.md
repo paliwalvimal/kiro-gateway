@@ -749,6 +749,7 @@ take precedence over `.env`).
 | `CLIENT_SESSION_LOG` | `` (off) | JSONL path. The Anthropic route appends `{"kiro", "client", "ts"}` for each Kiro session it opens, taking `client` from Claude Code's `X-Claude-Code-Session-Id` header, so local tools can attribute Kiro usage to a Claude Code session. Write failures are logged and never fail the request. |
 | `ACP_ENABLED` / `OPENAI_SHIM_ENABLED` / `ANTHROPIC_SHIM_ENABLED` | `true` | Router toggles |
 | `SERVER_HOST` / `SERVER_PORT` | `0.0.0.0` / `8000` | Bind address |
+| `LOG_LEVEL` | `info` | Log verbosity; `debug` also prints kiro-cli's stderr, which often holds the cause of a 502 |
 | `COMPLIANCE_MODE` | `true` | Single-account enforcement |
 
 > **Security:** `ACP_TRUST_TOOLS=true` lets `kiro-cli` write files and run

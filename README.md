@@ -288,6 +288,8 @@ ACP_MAX_SESSIONS=20
 # ── Server ────────────────────────────────────────────────────────────
 SERVER_HOST=0.0.0.0
 SERVER_PORT=8000
+LOG_LEVEL=info                   # debug also prints kiro-cli's stderr, which
+                                 # often holds the cause of a 502
 
 # ── Compliance ────────────────────────────────────────────────────────
 COMPLIANCE_MODE=true             # Enforces single-account; set false only for development
