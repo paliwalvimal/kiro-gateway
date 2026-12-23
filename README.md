@@ -6,8 +6,11 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![GitHub stars](https://img.shields.io/github/stars/paliwalvimal/kiro-gateway?style=flat&label=Stars)](https://github.com/paliwalvimal/kiro-gateway/stargazers)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/ankitcharolia)
+
+> [!NOTE]
+> This is a fork of [ankitcharolia/kiro-gateway](https://github.com/ankitcharolia/kiro-gateway),
+> created by [Ankit Charolia](https://github.com/ankitcharolia). Credit for the original
+> design and most of the code goes to them.
 
 Use your Kiro subscription from **Claude Code, OpenCode, Cursor, Kilo Code**, and other OpenAI- or Anthropic-compatible clients. Kiro Gateway translates those HTTP APIs — plus native ACP — to the official `kiro-cli` binary over the Agent Client Protocol.
 
@@ -809,10 +812,6 @@ README in the same PR (a test checks that every `.env.example` key is listed
 here). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
-
-## Support
-
-If this project is useful, please consider supporting its continued development — **[☕ Buy Me a Coffee](https://buymeacoffee.com/achar)** or **[💸 PayPal](https://paypal.me/ankitcharolia)**.
 
 ## Compliance & licensing
 

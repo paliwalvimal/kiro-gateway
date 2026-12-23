@@ -191,15 +191,6 @@ ACP_WORKSPACE_DIR=/path  # kiro-cli 的工作目录（默认：进程 cwd）
 
 ---
 
-## 支持
-
-如果这个项目为你节省了时间，欢迎支持它的持续开发：
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
-
----
-
 ## 许可证
 
 AGPL-3.0 — 详见[LICENSE](../../LICENSE)。

@@ -214,15 +214,6 @@ pytest --cov=kiro --cov-report=term-missing
 
 ---
 
-## サポート
-
-このプロジェクトが役に立った場合は、継続的な開発の支援をご検討ください：
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
-
----
-
 ## ライセンス
 
 AGPL-3.0 — [LICENSE](../../LICENSE)を参照。

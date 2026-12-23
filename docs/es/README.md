@@ -244,15 +244,6 @@ git push origin v2.1.0
 
 ---
 
-## Apoyo
-
-Si este proyecto te ahorra tiempo, considera apoyar su desarrollo continuo:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
-
----
-
 ## Licencia
 
 AGPL-3.0 — ver [LICENSE](../../LICENSE).
