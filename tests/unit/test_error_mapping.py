@@ -15,6 +15,7 @@ from kiro.error_mapping import (
     classify_error,
     classify_event,
     classify_exception,
+    log_failure,
 )
 
 
@@ -148,3 +149,48 @@ class TestClassifyExceptionAndEvent:
         mapped = classify_event({"type": "error"})
         assert mapped.status_code == 502
         assert mapped.message == "Unknown error"
+
+
+class TestLogFailure:
+    """log_failure records the real cause, not just the generic message."""
+
+    @pytest.fixture
+    def records(self):
+        from loguru import logger
+
+        captured: list = []
+        sink_id = logger.add(captured.append, level="ERROR", format="{message}")
+        yield captured
+        logger.remove(sink_id)
+
+    def test_acp_error_includes_code_and_data_without_traceback(self, records):
+        exc = ACPError(-32603, "Internal error", {"details": "Too many open files"})
+        log_failure("Anthropic messages", exc, 502)
+        record = records[0].record
+        assert "status=502" in record["message"]
+        assert "ACPError, code=-32603" in record["message"]
+        assert "Too many open files" in record["message"]
+        assert record["exception"] is None
+
+    def test_unexpected_exception_logs_traceback(self, records):
+        try:
+            raise KeyError("content")
+        except KeyError as exc:
+            log_failure("OpenAI chat", exc, 502)
+        record = records[0].record
+        assert "KeyError" in record["message"]
+        assert record["exception"] is not None
+
+    def test_stream_event_is_described(self, records):
+        log_failure(
+            "Anthropic stream",
+            {"type": "error", "message": "boom", "code": -32000, "data": "cause"},
+            502,
+        )
+        message = records[0].record["message"]
+        assert "error event, code=-32000" in message
+        assert "boom" in message and "data='cause'" in message
+
+    def test_empty_message_is_marked(self, records):
+        log_failure("OpenAI stream", TimeoutError(), 504)
+        assert "<no message>" in records[0].record["message"]

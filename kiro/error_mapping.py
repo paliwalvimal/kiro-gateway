@@ -36,6 +36,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from loguru import logger
+
+from kiro.acp_client import ACPError
+
 
 # ---------------------------------------------------------------------------
 # Signal patterns
@@ -235,3 +239,40 @@ def _extract_retry_after(text: str) -> Optional[int]:
         return int(match.group(1))
     except (TypeError, ValueError):  # pragma: no cover - regex guarantees digits
         return None
+
+
+def log_failure(
+    context: str,
+    failure: BaseException | dict[str, Any],
+    status: int,
+) -> None:
+    """Log a failed request with the details needed to debug it.
+
+    The client-facing message is often only kiro-cli's generic JSON-RPC text
+    (e.g. ``Internal error``), so the log line adds the exception type, the
+    JSON-RPC ``code`` and ``data`` (where kiro-cli puts the actual cause), and
+    a traceback for unexpected (non-ACP) exceptions, which are gateway bugs.
+
+    Args:
+        context: Where it failed, e.g. ``"Anthropic stream"``.
+        failure: The raised exception, or a streaming ``error`` event dict.
+        status: The HTTP status the failure maps to.
+    """
+    if isinstance(failure, dict):
+        kind = "error event"
+        code = failure.get("code")
+        message = failure.get("message") or failure.get("error")
+        data = failure.get("data")
+    else:
+        kind = type(failure).__name__
+        code = getattr(failure, "code", None)
+        message = str(failure)
+        data = getattr(failure, "data", None)
+    line = (
+        f"{context} failed (status={status}, {kind}, code={code}): "
+        f"{message or '<no message>'}"
+    )
+    if data is not None:
+        line += f" | data={data!r}"
+    unexpected = isinstance(failure, BaseException) and not isinstance(failure, ACPError)
+    logger.opt(exception=failure if unexpected else None).error(line)
