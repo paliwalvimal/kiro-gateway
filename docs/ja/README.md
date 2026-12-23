@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### オプションA — ベアメタル
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # KIRO_GATEWAY_API_KEYを編集
@@ -100,7 +100,7 @@ docker run -d \
 ### オプションC — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # KIRO_GATEWAY_API_KEYを編集
 docker compose up -d

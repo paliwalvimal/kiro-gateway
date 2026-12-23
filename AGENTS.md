@@ -805,6 +805,15 @@ dict events above — never leak raw ACP shapes to the routes.
 Define request/response models, add the route in the relevant `routes_*.py`,
 go through `ShimService`, and add tests under `tests/unit/test_routes_*`.
 
+## Keep the README current
+
+Every user-visible change (new or changed env var, endpoint, default, behaviour,
+setup step) must update `README.md` in the same PR, and `.env.example` when it
+adds a setting. `tests/unit/test_config.py::test_readme_documents_every_env_example_setting`
+fails when a `.env.example` key is missing from the README. Repo links in the
+README point at `paliwalvimal/kiro-gateway`; links to issues that only exist
+upstream stay on `ankitcharolia/kiro-gateway` and are labelled "upstream issue".
+
 ## Git Workflow
 
 - Commit style: `<type>(<scope>): <description>` (`feat`, `fix`, `docs`, `test`,

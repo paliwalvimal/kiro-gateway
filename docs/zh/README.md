@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### 选项A — 裸机
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # 编辑 KIRO_GATEWAY_API_KEY
@@ -100,7 +100,7 @@ docker run -d \
 ### 选项C — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # 编辑 KIRO_GATEWAY_API_KEY
 docker compose up -d
