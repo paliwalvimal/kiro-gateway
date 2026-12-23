@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### 옵션 A — 베어메탈
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # KIRO_GATEWAY_API_KEY 편집
@@ -100,7 +100,7 @@ docker run -d \
 ### 옵션 C — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # KIRO_GATEWAY_API_KEY 편집
 docker compose up -d
@@ -159,15 +159,6 @@ ACP_WORKSPACE_DIR=/path  # kiro-cli 작업 디렉터리 (기본값: 프로세스
 | `thinking` | `delta.content` 청크 | `content_block_delta[text_delta]` |
 | `done` | `[DONE]` + `finish_reason` | `message_delta` + `message_stop` |
 | `error` | 오류 청크 + `[DONE]` | `error` 이벤트 |
-
----
-
-## 후원
-
-이 프로젝트가 도움이 되었다면, 지속적인 개발을 후원해 주세요:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
 
 ---
 

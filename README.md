@@ -2,12 +2,15 @@
 
 🌐 **Docs:** 🇪🇸 [Español](docs/es/README.md) · 🇵🇹 [Português](docs/pt/README.md) · 🇨🇳 [中文](docs/zh/README.md) · 🇯🇵 [日本語](docs/ja/README.md) · 🇰🇷 [한국어](docs/ko/README.md) · 🇷🇺 [Русский](docs/ru/README.md) · 🇮🇩 [Bahasa Indonesia](docs/id/README.md) · 📚 [documentation index](docs/README.md)
 
-[![CI](https://github.com/ankitcharolia/kiro-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/ankitcharolia/kiro-gateway/actions/workflows/ci.yml)
+[![CI](https://github.com/paliwalvimal/kiro-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/paliwalvimal/kiro-gateway/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![GitHub stars](https://img.shields.io/github/stars/ankitcharolia/kiro-gateway?style=flat&label=Stars)](https://github.com/ankitcharolia/kiro-gateway/stargazers)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/ankitcharolia)
+[![GitHub stars](https://img.shields.io/github/stars/paliwalvimal/kiro-gateway?style=flat&label=Stars)](https://github.com/paliwalvimal/kiro-gateway/stargazers)
+
+> [!NOTE]
+> This is a fork of [ankitcharolia/kiro-gateway](https://github.com/ankitcharolia/kiro-gateway),
+> created by [Ankit Charolia](https://github.com/ankitcharolia). Credit for the original
+> design and most of the code goes to them.
 
 Use your Kiro subscription from **Claude Code, OpenCode, Cursor, Kilo Code**, and other OpenAI- or Anthropic-compatible clients. Kiro Gateway translates those HTTP APIs — plus native ACP — to the official `kiro-cli` binary over the Agent Client Protocol.
 
@@ -21,7 +24,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the
 [Kiro CLI](https://kiro.dev/), then run:
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env       # set KIRO_GATEWAY_API_KEY to your own secret
@@ -140,7 +143,7 @@ For tools that only understand the Anthropic API (Claude Code, Kilo Code, OpenCl
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 
 # 2. Install dependencies (uv creates .venv automatically)
@@ -285,6 +288,8 @@ ACP_MAX_SESSIONS=20
 # ── Server ────────────────────────────────────────────────────────────
 SERVER_HOST=0.0.0.0
 SERVER_PORT=8000
+LOG_LEVEL=info                   # debug also prints kiro-cli's stderr, which
+                                 # often holds the cause of a 502
 
 # ── Compliance ────────────────────────────────────────────────────────
 COMPLIANCE_MODE=true             # Enforces single-account; set false only for development
@@ -404,10 +409,10 @@ Anthropic APIs have no MCP channel. Verified against live captures, Claude Code'
 `thinking` — and **no** MCP field or header; OpenCode flattens its MCP tool into
 an ordinary function entry (`{"type": "function", "function": {"name":
 "myserver_mytool", …}}`). Those client-declared tools are ignored by kiro-cli
-([issue #31](https://github.com/ankitcharolia/kiro-gateway/issues/31)), so an
+([upstream issue #31](https://github.com/ankitcharolia/kiro-gateway/issues/31)), so an
 OpenCode session with an MCP server configured used to answer *"that tool isn't
 available"* through the gateway
-([issue #75](https://github.com/ankitcharolia/kiro-gateway/issues/75)).
+([upstream issue #75](https://github.com/ankitcharolia/kiro-gateway/issues/75)).
 
 ### How it works
 
@@ -635,7 +640,7 @@ final answer text is never changed** — and is gated by `ACP_SURFACE_THINKING`
 > currently only forwarded under `_meta` (which kiro-cli ignores), so a
 > per-request effort has no effect today. Wiring per-request effort to the
 > `/effort` extension is tracked in
-> [issue #59](https://github.com/ankitcharolia/kiro-gateway/issues/59); until
+> [upstream issue #59](https://github.com/ankitcharolia/kiro-gateway/issues/59); until
 > then, set a session-wide default via `KIRO_ACP_EFFORT`.
 
 ### Task list / plan
@@ -712,7 +717,7 @@ They are forwarded (not dropped) so they take effect automatically if a future
 > output is expressed through tools), so only `tool_choice` is accepted there.
 > Strict schemas are accepted either way (the Oh My Pi `disableStrictTools`
 > workaround is no longer needed), though strict enforcement is still inert. See
-> [issue #35](https://github.com/ankitcharolia/kiro-gateway/issues/35).
+> [upstream issue #35](https://github.com/ankitcharolia/kiro-gateway/issues/35).
 
 ---
 
@@ -737,7 +742,7 @@ model. Two distinct cases:
    forwarded too, and client tool defs are still forwarded under `_meta.tools`
    for forward-compatibility — but OpenAI/Anthropic-style client-side function
    calling does **not** round-trip today. See
-   [issue #31](https://github.com/ankitcharolia/kiro-gateway/issues/31).
+   [upstream issue #31](https://github.com/ankitcharolia/kiro-gateway/issues/31).
 
 **By default (`ACP_SURFACE_TOOL_CALLS=false`) the shims surface kiro-cli's
 built-in tool activity as inline, non-executable reasoning** — each tool run
@@ -797,9 +802,18 @@ ACP_WORKSPACE_DIR=/path  # working directory kiro-cli operates in (default: proc
 
 ---
 
-## Support
+## Contributing
 
-If this project is useful, please consider supporting its continued development — **[☕ Buy Me a Coffee](https://buymeacoffee.com/achar)** or **[💸 PayPal](https://paypal.me/ankitcharolia)**.
+```bash
+uv run pytest -q              # full suite, network-isolated
+uvx pre-commit install        # lint, secret and workflow checks on commit
+```
+
+A change that adds or alters a setting, endpoint or behaviour must update this
+README in the same PR (a test checks that every `.env.example` key is listed
+here). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+---
 
 ## Compliance & licensing
 

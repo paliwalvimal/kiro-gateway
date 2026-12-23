@@ -201,3 +201,6 @@ patch it there too or integration tests will block on the JSON-RPC timeout.
 4. **Never spawn the real binary in tests.** Mock it via the conftest fixtures.
 5. **Type hints + Google-style docstrings + English-only identifiers.**
 6. **Run `uv run pytest -q` before finishing.** The suite must stay green and fast.
+7. **Update `README.md` in the same change** when you add or change a setting,
+   endpoint, default or user-visible behaviour (and `.env.example` for new
+   settings). A test fails when a `.env.example` key is missing from the README.

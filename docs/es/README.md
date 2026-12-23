@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### Opción A — Metal desnudo
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # editar KIRO_GATEWAY_API_KEY
@@ -100,7 +100,7 @@ docker run -d \
 ### Opción C — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # editar KIRO_GATEWAY_API_KEY
 docker compose up -d
@@ -241,15 +241,6 @@ git push origin v2.1.0
 # CI construye linux/amd64 + linux/arm64 y publica la imagen Docker
 # y también crea un GitHub Release con archivos de código fuente.
 ```
-
----
-
-## Apoyo
-
-Si este proyecto te ahorra tiempo, considera apoyar su desarrollo continuo:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
 
 ---
 

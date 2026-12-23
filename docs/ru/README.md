@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### Вариант A — Bare metal
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # отредактировать KIRO_GATEWAY_API_KEY
@@ -100,7 +100,7 @@ docker run -d \
 ### Вариант C — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # отредактировать KIRO_GATEWAY_API_KEY
 docker compose up -d
@@ -154,15 +154,6 @@ ACP_WORKSPACE_DIR=/path  # рабочий каталог, в котором ра
 | `thinking` | чанк `delta.content` | `content_block_delta[text_delta]` |
 | `done` | `[DONE]` + `finish_reason` | `message_delta` + `message_stop` |
 | `error` | чанк ошибки + `[DONE]` | событие `error` |
-
----
-
-## Поддержка
-
-Если проект экономит ваше время, поддержите его дальнейшую разработку:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
 
 ---
 

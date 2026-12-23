@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### Opção A — Bare metal
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # editar KIRO_GATEWAY_API_KEY
@@ -100,7 +100,7 @@ docker run -d \
 ### Opção C — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # editar KIRO_GATEWAY_API_KEY
 docker compose up -d
@@ -162,15 +162,6 @@ root torna-se o `cwd` para `session/new`.
 | `thinking` | chunk `delta.content` | `content_block_delta[text_delta]` |
 | `done` | `[DONE]` + `finish_reason` | `message_delta` + `message_stop` |
 | `error` | chunk de erro + `[DONE]` | evento `error` |
-
----
-
-## Apoie
-
-Se este projeto economiza seu tempo, considere apoiar seu desenvolvimento contínuo:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
 
 ---
 

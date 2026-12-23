@@ -77,7 +77,7 @@ routes_openai_shim    routes_anthropic_shim
 ### オプションA — ベアメタル
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 uv sync
 cp .env.example .env   # KIRO_GATEWAY_API_KEYを編集
@@ -100,7 +100,7 @@ docker run -d \
 ### オプションC — Docker Compose
 
 ```bash
-git clone https://github.com/ankitcharolia/kiro-gateway.git
+git clone https://github.com/paliwalvimal/kiro-gateway.git
 cd kiro-gateway
 cp .env.example .env   # KIRO_GATEWAY_API_KEYを編集
 docker compose up -d
@@ -211,15 +211,6 @@ uv sync
 pytest tests/ -v
 pytest --cov=kiro --cov-report=term-missing
 ```
-
----
-
-## サポート
-
-このプロジェクトが役に立った場合は、継続的な開発の支援をご検討ください：
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/achar)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/ankitcharolia)
 
 ---
 

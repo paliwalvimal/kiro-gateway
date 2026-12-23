@@ -290,3 +290,15 @@ class TestMcpServerNormalization:
     def test_mcp_init_timeout_default(self):
         assert isinstance(settings.MCP_INIT_TIMEOUT, int)
         assert settings.MCP_INIT_TIMEOUT > 0
+
+
+def test_readme_documents_every_env_example_setting():
+    """Keep README in step with code: each `.env.example` key must appear in README.md."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    keys = re.findall(r"^([A-Z][A-Z0-9_]*)=", (root / ".env.example").read_text(), re.M)
+    readme = (root / "README.md").read_text()
+    missing = [k for k in keys if k not in readme]
+    assert keys and not missing, f"Document these settings in README.md: {missing}"
