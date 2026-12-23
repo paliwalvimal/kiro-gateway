@@ -38,14 +38,13 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from loguru import logger
 from pydantic import BaseModel, Field
 
 from kiro.acp_client import format_plan_text
 from kiro.acp_models import FilesystemRoot, PromptMessage, TerminalCapability
 from kiro.auth import verify_anthropic_key
 from kiro.config import DEFAULT_KIRO_MODELS, settings
-from kiro.error_mapping import MappedError, classify_event, classify_exception
+from kiro.error_mapping import MappedError, classify_event, classify_exception, log_failure
 from kiro.harness_mcp import resolve_session_mcp_servers
 from kiro.model_validation import ModelNotAvailableError, resolve_alias, validate_model
 from kiro.multimodal import anthropic_block_to_blocks, collapse_blocks
@@ -511,9 +510,7 @@ async def create_message(
         )
     except Exception as exc:
         mapped = classify_exception(exc)
-        logger.error(
-            f"Anthropic shim complete error (status={mapped.status_code}): {exc}"
-        )
+        log_failure("Anthropic messages", exc, mapped.status_code)
         return _anthropic_error_response(mapped)
 
     content_blocks: list[dict] = []
@@ -815,6 +812,7 @@ async def _stream_response(
                 for event_name, payload in blocks.close():
                     yield sse(event_name, payload)
                 mapped = classify_event(event)
+                log_failure("Anthropic stream", event, mapped.status_code)
                 yield sse("error", {
                     "type": "error",
                     "error": {
@@ -828,7 +826,7 @@ async def _stream_response(
         for event_name, payload in blocks.close():
             yield sse(event_name, payload)
         mapped = classify_exception(exc)
-        logger.error(f"Anthropic stream error (status={mapped.status_code}): {exc}")
+        log_failure("Anthropic stream", exc, mapped.status_code)
         yield sse("error", {
             "type": "error",
             "error": {"type": mapped.anthropic_type, "message": mapped.message},
