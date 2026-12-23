@@ -422,8 +422,17 @@ class ACPClient:
         tool_audit_max_updates: Optional[int] = None,
         system_prompt_channel: str | None = None,
         agents_dir: Path | None = None,
+        max_sessions: int | None = None,
     ):
         self._command = command
+        # Respawn kiro-cli after this many sessions (0 = never); see
+        # config.ACP_MAX_SESSIONS for the resource leak this works around.
+        self._max_sessions = (
+            settings.ACP_MAX_SESSIONS if max_sessions is None else max_sessions
+        )
+        self._sessions_opened = 0
+        self._sessions_opening = 0
+        self._recycle_lock = asyncio.Lock()
         self._trust_tools = trust_tools
         # Where a harness system prompt goes (see kiro.system_prompt_agent):
         # "agent" installs it as an ephemeral custom agent's prompt, "inline"
@@ -659,6 +668,42 @@ class ACPClient:
         self._initialized = True
         return SessionInitResult(session_id="", protocol_version=proto)
 
+    async def _recycle_if_due(self) -> None:
+        """Respawn kiro-cli if it exited, or if it is idle and over its session budget.
+
+        kiro-cli never releases a session's MCP resources and has no
+        ``session/close``, so a long-lived subprocess runs out of file
+        descriptors (see ``config.ACP_MAX_SESSIONS``). Recycling only while no
+        request is in flight means no turn is ever cut off. The check holds
+        ``_recycle_lock`` so concurrent callers wait for one respawn.
+
+        Raises:
+            OSError: If the new subprocess cannot be spawned.
+            ACPError: If the new subprocess fails ``initialize``.
+        """
+        async with self._recycle_lock:
+            exited = self._proc is not None and self._proc.returncode is not None
+            due = 0 < self._max_sessions <= self._sessions_opened
+            busy = bool(
+                self._sessions_opening
+                or self._pending
+                or self._event_queues
+                or self._drain_tasks
+            )
+            # shortcut: under nonstop concurrent traffic the process is never
+            # idle, so it is not recycled; add drain-then-recycle if that occurs.
+            if not exited and not (due and not busy):
+                return
+            reason = (
+                f"exited with code {self._proc.returncode}" if exited
+                else f"opened {self._sessions_opened} sessions"
+            )
+            logger.info(f"Respawning kiro-cli: it {reason}")
+            await self.stop()
+            await self.start()
+            await self.initialize()
+            self._sessions_opened = 0
+
     # ------------------------------------------------------------------
     # Sessions
     # ------------------------------------------------------------------
@@ -706,54 +751,63 @@ class ACPClient:
         Returns:
             The agent-assigned ``sessionId``.
         """
-        workdir = cwd or self._derive_cwd(capabilities)
-        servers = self._mcp_servers if mcp_servers is None else mcp_servers
-        desired_mode = mode or self._mode
-
-        agent_name: str | None = None
-        agent_file: Path | None = None
-        if self._wants_system_prompt_agent(system_prompt, desired_mode):
-            try:
-                # Written before session/new: kiro-cli discovers agents when the
-                # session is created.
-                agent_name, agent_file = write_agent(
-                    str(system_prompt), self._agents_dir
-                )
-            except OSError as exc:
-                logger.warning(
-                    f"Could not write ephemeral system-prompt agent in "
-                    f"{self._agents_dir}: {exc}; sending the system prompt inline"
-                )
-        installed = False
+        await self._recycle_if_due()
+        # Marks this request busy across the awaits below, where no RPC may be
+        # pending, so a concurrent caller cannot recycle the process under it.
+        self._sessions_opening += 1
         try:
-            result = await self._open_session(workdir, servers)
-            session_id = str(result["sessionId"])
-            self._session_id = session_id
-            self._capture_available_models(result)
-            self._capture_available_modes(result)
-            logger.debug(f"ACP session created: {session_id} (cwd={workdir})")
-            if agent_name:
-                installed = await self._install_system_prompt_agent(
-                    session_id, agent_name
-                )
+            workdir = cwd or self._derive_cwd(capabilities)
+            servers = self._mcp_servers if mcp_servers is None else mcp_servers
+            desired_mode = mode or self._mode
+            # Counted before session/new: even a failed or timed-out one may leak.
+            self._sessions_opened += 1
+
+            agent_name: str | None = None
+            agent_file: Path | None = None
+            if self._wants_system_prompt_agent(system_prompt, desired_mode):
+                try:
+                    # Written before session/new: kiro-cli discovers agents when the
+                    # session is created.
+                    agent_name, agent_file = write_agent(
+                        str(system_prompt), self._agents_dir
+                    )
+                except OSError as exc:
+                    logger.warning(
+                        f"Could not write ephemeral system-prompt agent in "
+                        f"{self._agents_dir}: {exc}; sending the system prompt inline"
+                    )
+            installed = False
+            try:
+                result = await self._open_session(workdir, servers)
+                session_id = str(result["sessionId"])
+                self._session_id = session_id
+                self._capture_available_models(result)
+                self._capture_available_modes(result)
+                logger.debug(f"ACP session created: {session_id} (cwd={workdir})")
+                if agent_name:
+                    installed = await self._install_system_prompt_agent(
+                        session_id, agent_name
+                    )
+            finally:
+                if agent_file is not None:
+                    # The session keeps the prompt once the mode is selected, so the
+                    # file is never needed past this point (live probe).
+                    remove_agent(agent_file)
+            if installed:
+                self._system_prompt_sessions.add(session_id)
+            elif desired_mode and desired_mode != self._current_mode_id:
+                # Select the mode ("agent") only when one is requested (per call or
+                # via the configured default) and it differs from the session's
+                # current mode, so the common default-mode path adds no round-trip.
+                await self.set_mode(session_id, desired_mode)
+            # The model is selected after the agent, so switching agents cannot
+            # reset it. Only issued when the requested model differs from the
+            # session's current default, avoiding a redundant RTT.
+            if model and model != self._current_model_id:
+                await self.set_model(session_id, model)
+            return session_id
         finally:
-            if agent_file is not None:
-                # The session keeps the prompt once the mode is selected, so the
-                # file is never needed past this point (live probe).
-                remove_agent(agent_file)
-        if installed:
-            self._system_prompt_sessions.add(session_id)
-        elif desired_mode and desired_mode != self._current_mode_id:
-            # Select the mode ("agent") only when one is requested (per call or
-            # via the configured default) and it differs from the session's
-            # current mode, so the common default-mode path adds no round-trip.
-            await self.set_mode(session_id, desired_mode)
-        # The model is selected after the agent, so switching agents cannot
-        # reset it. Only issued when the requested model differs from the
-        # session's current default, avoiding a redundant RTT.
-        if model and model != self._current_model_id:
-            await self.set_model(session_id, model)
-        return session_id
+            self._sessions_opening -= 1
 
     def _wants_system_prompt_agent(
         self, system_prompt: str | None, desired_mode: str | None

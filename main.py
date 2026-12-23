@@ -61,9 +61,33 @@ logger.add(
 # ---------------------------------------------------------------------------
 # Application lifespan
 # ---------------------------------------------------------------------------
+def _raise_fd_limit(target: int = 10240) -> None:
+    """Lift the soft open-file limit so kiro-cli (which inherits it) has headroom.
+
+    launchd starts services with a soft limit of 256, which kiro-cli exhausts
+    after a couple of dozen MCP-enabled sessions. 10240 is macOS's per-process
+    ``setrlimit`` ceiling.
+    """
+    try:
+        import resource
+    except ImportError:  # not available on Windows
+        return
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if hard != resource.RLIM_INFINITY:
+        target = min(target, hard)
+    if soft == resource.RLIM_INFINITY or soft >= target:
+        return
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+        logger.info(f"Raised open-file limit from {soft} to {target}")
+    except (ValueError, OSError) as exc:
+        logger.warning(f"Could not raise open-file limit from {soft}: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"Starting Kiro Gateway v{APP_VERSION} (ACP mode)...")
+    _raise_fd_limit()
     logger.info(f"kiro-cli path: {settings.KIRO_CLI_PATH}")
     logger.info(f"tool auto-approval: {'on' if settings.ACP_TRUST_TOOLS else 'off'}")
     if settings.ACP_MODE:

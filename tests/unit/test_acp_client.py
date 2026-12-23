@@ -2610,3 +2610,97 @@ class TestStaleAgentCleanupOnStart:
             await _REAL_START(client)
 
         assert len(seen) == expected_calls
+
+
+class TestSubprocessRecycling:
+    """new_session respawns kiro-cli once it leaks too much, but only while idle."""
+
+    @staticmethod
+    def _client(max_sessions: int) -> ACPClient:
+        client = ACPClient(max_sessions=max_sessions, system_prompt_channel="inline")
+        client.stop = AsyncMock()
+        client.start = AsyncMock()
+        client.initialize = AsyncMock()
+
+        async def fake_call(method, params, timeout=120.0):
+            return {"sessionId": f"s{client._sessions_opened}"}
+
+        client._call = fake_call
+        return client
+
+    @pytest.mark.asyncio
+    async def test_recycles_when_budget_spent_and_idle(self):
+        client = self._client(max_sessions=2)
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client.start.assert_not_awaited()
+
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+
+        client.stop.assert_awaited_once()
+        client.start.assert_awaited_once()
+        client.initialize.assert_awaited_once()
+        assert client._sessions_opened == 1
+
+    @pytest.mark.asyncio
+    async def test_waits_while_a_request_is_in_flight(self):
+        client = self._client(max_sessions=1)
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client._event_queues["busy"] = asyncio.Queue()
+
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client.start.assert_not_awaited()
+
+        client._event_queues.clear()
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client.start.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_waits_while_another_session_is_opening(self):
+        client = self._client(max_sessions=1)
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client._sessions_opening = 1  # another request between its RPCs
+
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+
+        client.start.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_respawns_exited_process_even_when_busy(self):
+        client = self._client(max_sessions=0)
+        client._proc = FakeProcess([])
+        client._proc.returncode = 1
+        client._event_queues["stale"] = asyncio.Queue()
+
+        await _REAL_NEW_SESSION(client, cwd="/tmp")
+
+        client.start.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_zero_budget_never_recycles(self):
+        client = self._client(max_sessions=0)
+        for _ in range(5):
+            await _REAL_NEW_SESSION(client, cwd="/tmp")
+        client.start.assert_not_awaited()
+
+
+class TestRaiseFdLimit:
+    """main._raise_fd_limit lifts a low soft limit without exceeding the hard one."""
+
+    @pytest.mark.parametrize("soft, hard, expected", [
+        (256, 2**63 - 1, 10240),  # launchd default, unlimited hard
+        (256, 4096, 4096),        # capped by the hard limit
+        (65536, 2**63 - 1, None), # already high enough: untouched
+    ])
+    def test_raise_fd_limit(self, monkeypatch, soft, hard, expected):
+        import resource
+        import main
+
+        monkeypatch.setattr(resource, "RLIM_INFINITY", 2**63 - 1)
+        monkeypatch.setattr(resource, "getrlimit", lambda _: (soft, hard))
+        calls: list = []
+        monkeypatch.setattr(resource, "setrlimit", lambda _, lim: calls.append(lim))
+
+        main._raise_fd_limit()
+
+        assert calls == ([] if expected is None else [(expected, hard)])

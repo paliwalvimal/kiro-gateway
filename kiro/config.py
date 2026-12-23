@@ -411,6 +411,14 @@ def parse_mcp_servers(value: object) -> list[dict]:
 # initialise.
 MCP_INIT_TIMEOUT: int = int(os.environ.get("MCP_INIT_TIMEOUT", "30"))
 
+# Respawn ``kiro-cli acp`` after this many sessions, at the next moment no
+# request is in flight. kiro-cli has no ``session/close`` (live 3.10.1 probe:
+# ``Method not found``) and never frees a session's MCP resources: each session
+# leaks one process per stdio server and a socket per OAuth server. With a fresh
+# session per request the subprocess eventually hits EMFILE and every turn fails
+# with "Internal error" (502) until restart. ``0`` disables recycling.
+ACP_MAX_SESSIONS: int = int(os.environ.get("ACP_MAX_SESSIONS", "20"))
+
 # Scope for discovering a *harness's own* MCP servers from its config files
 # (issue #75). A harness never sends its MCP config over the OpenAI/Anthropic
 # wire — it connects to MCP itself and flattens the tools into ``tools``, which
@@ -590,6 +598,7 @@ class _Settings:
     SANITIZE_SYSTEM_PROMPTS: bool = field(default_factory=lambda: SANITIZE_SYSTEM_PROMPTS)
     MCP_SERVERS: list[dict] = field(default_factory=lambda: [dict(s) for s in MCP_SERVERS])
     MCP_INIT_TIMEOUT: int = field(default_factory=lambda: MCP_INIT_TIMEOUT)
+    ACP_MAX_SESSIONS: int = field(default_factory=lambda: ACP_MAX_SESSIONS)
     MCP_DISCOVERY: str = field(default_factory=lambda: MCP_DISCOVERY)
     ACP_WORKSPACE_DIR: str = field(default_factory=lambda: ACP_WORKSPACE_DIR)
     ACP_MODE: str = field(default_factory=lambda: ACP_MODE)
